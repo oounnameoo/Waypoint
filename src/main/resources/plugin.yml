@@ -1,0 +1,16 @@
+name: Waypoint
+version: "1.0.0"
+main: com.example.waypoint.WaypointPlugin
+api-version: "26.1"
+description: "GUI waypoint picker with boss-bar navigation HUD and beacon marker"
+author: UnName
+commands:
+  waypoint:
+    description: Open the waypoint GUI or manage waypoints
+    usage: /waypoint [add <name>|remove <name>|list|clear]
+    permission: waypoint.use
+    aliases: [wp]
+permissions:
+  waypoint.use:
+    description: Allows using the Waypoint plugin
+    default: true
