@@ -32,8 +32,8 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: minimap-jar
-          path: target/minimap-*.jar
+          name: waypoint-jar
+          path: target/waypoint-*.jar
           if-no-files-found: error
 
   release:
@@ -61,5 +61,5 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: target/minimap-*.jar
+          files: target/waypoint-*.jar
           generate_release_notes: true
