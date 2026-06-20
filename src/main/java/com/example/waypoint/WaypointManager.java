@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -21,7 +21,8 @@ import java.util.UUID;
  * Persists per-player waypoints to {@code waypoints.yml} in the plugin's data
  * folder, and provides lookups for the map renderer and GUI.
  *
- * <p>Active-waypoint state (which waypoint the player is currently navigating
+ * <p>
+ * Active-waypoint state (which waypoint the player is currently navigating
  * to) is kept in memory only — it resets on server restart intentionally.
  */
 public class WaypointManager {
@@ -37,7 +38,7 @@ public class WaypointManager {
     }
 
     private final JavaPlugin plugin;
-    private final File       file;
+    private final File file;
     private FileConfiguration config;
 
     /** In-memory active-waypoint selection per player (not persisted). */
@@ -47,7 +48,7 @@ public class WaypointManager {
 
     public WaypointManager(JavaPlugin plugin) {
         this.plugin = plugin;
-        this.file   = new File(plugin.getDataFolder(), "waypoints.yml");
+        this.file = new File(plugin.getDataFolder(), "waypoints.yml");
         load();
     }
 
@@ -55,7 +56,7 @@ public class WaypointManager {
 
     private void load() {
         if (!plugin.getDataFolder().exists()) {
-            //noinspection ResultOfMethodCallIgnored
+            // noinspection ResultOfMethodCallIgnored
             plugin.getDataFolder().mkdirs();
         }
         config = YamlConfiguration.loadConfiguration(file);
@@ -77,11 +78,12 @@ public class WaypointManager {
      */
     public boolean addWaypoint(Player player, String name, Location loc) {
         String path = player.getUniqueId() + "." + name;
-        if (config.contains(path)) return false;
+        if (config.contains(path))
+            return false;
         config.set(path + ".world", loc.getWorld().getName());
-        config.set(path + ".x",     loc.getX());
-        config.set(path + ".y",     loc.getY());
-        config.set(path + ".z",     loc.getZ());
+        config.set(path + ".x", loc.getX());
+        config.set(path + ".y", loc.getY());
+        config.set(path + ".z", loc.getZ());
         save();
         return true;
     }
@@ -93,7 +95,8 @@ public class WaypointManager {
      */
     public boolean removeWaypoint(Player player, String name) {
         String path = player.getUniqueId() + "." + name;
-        if (!config.contains(path)) return false;
+        if (!config.contains(path))
+            return false;
         config.set(path, null);
         save();
         // Clear active if it was this one
@@ -119,7 +122,8 @@ public class WaypointManager {
     /** Return the active waypoint for navigation, if any. */
     public Optional<Waypoint> getActive(Player player) {
         String name = activeWaypoints.get(player.getUniqueId());
-        if (name == null) return Optional.empty();
+        if (name == null)
+            return Optional.empty();
         return getWaypoints(player).stream()
                 .filter(wp -> wp.name().equalsIgnoreCase(name))
                 .findFirst();
@@ -129,22 +133,25 @@ public class WaypointManager {
 
     /** All waypoints belonging to this player across all worlds. */
     public List<Waypoint> getWaypoints(Player player) {
-        List<Waypoint>     result  = new ArrayList<>();
+        List<Waypoint> result = new ArrayList<>();
         ConfigurationSection section = config.getConfigurationSection(player.getUniqueId().toString());
-        if (section == null) return result;
+        if (section == null)
+            return result;
         for (String name : section.getKeys(false)) {
             result.add(new Waypoint(
-                name,
-                section.getString(name + ".world", "world"),
-                section.getDouble(name + ".x"),
-                section.getDouble(name + ".y"),
-                section.getDouble(name + ".z")
-            ));
+                    name,
+                    section.getString(name + ".world", "world"),
+                    section.getDouble(name + ".x"),
+                    section.getDouble(name + ".y"),
+                    section.getDouble(name + ".z")));
         }
         return result;
     }
 
-    /** All waypoints for this player that are in the given world (used by the renderer). */
+    /**
+     * All waypoints for this player that are in the given world (used by the
+     * renderer).
+     */
     public List<Waypoint> getWaypoints(Player player, World world) {
         return getWaypoints(player).stream()
                 .filter(wp -> wp.world().equals(world.getName()))
@@ -154,7 +161,8 @@ public class WaypointManager {
     /** All waypoint names for this player across all worlds. */
     public List<String> getWaypointNames(Player player) {
         ConfigurationSection section = config.getConfigurationSection(player.getUniqueId().toString());
-        if (section == null) return List.of();
+        if (section == null)
+            return List.of();
         return new ArrayList<>(section.getKeys(false));
     }
 }

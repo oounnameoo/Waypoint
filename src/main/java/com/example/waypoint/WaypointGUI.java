@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -37,77 +37,79 @@ import java.util.UUID;
  *     [53] ▶ Next   (hidden on last page)
  * </pre>
  *
- * <p>Each waypoint is shown as a colored concrete block:
+ * <p>
+ * Each waypoint is shown as a colored concrete block:
  * <ul>
- *   <li>Left-click → set as active (starts boss-bar HUD navigation)</li>
- *   <li>Right-click → delete immediately</li>
+ * <li>Left-click → set as active (starts boss-bar HUD navigation)</li>
+ * <li>Right-click → delete immediately</li>
  * </ul>
  *
- * <p>The "Add Here" button closes the GUI and prompts the player to type a
- * name in chat.  {@link MinimapListener} captures that message and calls
+ * <p>
+ * The "Add Here" button closes the GUI and prompts the player to type a
+ * name in chat. {@link MinimapListener} captures that message and calls
  * {@link #finishAddFromChat} to complete the addition.
  */
 public class WaypointGUI {
 
     // ── Layout constants ──────────────────────────────────────────────────────
-    private static final int INV_SIZE  = 54;
+    private static final int INV_SIZE = 54;
     private static final int PAGE_SIZE = 45; // slots 0-44
 
     private static final int SLOT_PREV = 45;
-    private static final int SLOT_ADD  = 49;
+    private static final int SLOT_ADD = 49;
     private static final int SLOT_NEXT = 53;
 
     // Concrete color palette (cycles by waypoint list-index)
     private static final Material[] PALETTE = {
-        Material.LIME_CONCRETE,
-        Material.CYAN_CONCRETE,
-        Material.LIGHT_BLUE_CONCRETE,
-        Material.YELLOW_CONCRETE,
-        Material.ORANGE_CONCRETE,
-        Material.RED_CONCRETE,
-        Material.PURPLE_CONCRETE,
-        Material.PINK_CONCRETE,
-        Material.WHITE_CONCRETE,
-        Material.LIGHT_GRAY_CONCRETE,
-        Material.BLUE_CONCRETE,
-        Material.GREEN_CONCRETE,
-        Material.MAGENTA_CONCRETE,
-        Material.BROWN_CONCRETE,
-        Material.GRAY_CONCRETE,
-        Material.BLACK_CONCRETE
+            Material.LIME_CONCRETE,
+            Material.CYAN_CONCRETE,
+            Material.LIGHT_BLUE_CONCRETE,
+            Material.YELLOW_CONCRETE,
+            Material.ORANGE_CONCRETE,
+            Material.RED_CONCRETE,
+            Material.PURPLE_CONCRETE,
+            Material.PINK_CONCRETE,
+            Material.WHITE_CONCRETE,
+            Material.LIGHT_GRAY_CONCRETE,
+            Material.BLUE_CONCRETE,
+            Material.GREEN_CONCRETE,
+            Material.MAGENTA_CONCRETE,
+            Material.BROWN_CONCRETE,
+            Material.GRAY_CONCRETE,
+            Material.BLACK_CONCRETE
     };
 
     // ── Per-player state ──────────────────────────────────────────────────────
 
     /** Tracks which Inventory objects belong to our GUI (for click detection). */
-    private final Map<UUID, Inventory> openGuis    = new HashMap<>();
+    private final Map<UUID, Inventory> openGuis = new HashMap<>();
 
     /** Current page index per player. */
-    private final Map<UUID, Integer>   pages       = new HashMap<>();
+    private final Map<UUID, Integer> pages = new HashMap<>();
 
     /**
      * Location stored when the player clicked "Add Here" — used when they
      * type the name in chat. {@code null} means the player is not in add-mode.
      */
-    private final Map<UUID, Location>  pendingAdds = new HashMap<>();
+    private final Map<UUID, Location> pendingAdds = new HashMap<>();
 
     // ── References ────────────────────────────────────────────────────────────
 
     private final WaypointManager storage;
-    private final JavaPlugin    plugin;
+    private final JavaPlugin plugin;
 
     // ─────────────────────────────────────────────────────────────────────────
 
     public WaypointGUI(WaypointManager storage, JavaPlugin plugin) {
         this.storage = storage;
-        this.plugin  = plugin;
+        this.plugin = plugin;
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
 
     /** Open (or refresh) the waypoint GUI for a player at the given page. */
     public void open(Player player, int page) {
-        UUID  uuid = player.getUniqueId();
+        UUID uuid = player.getUniqueId();
         List<WaypointManager.Waypoint> wps = storage.getWaypoints(player);
 
         int totalPages = Math.max(1, (int) Math.ceil(wps.size() / (double) PAGE_SIZE));
@@ -123,22 +125,25 @@ public class WaypointGUI {
 
         // Fill nav row with glass panes
         ItemStack pane = filler();
-        for (int i = 45; i < INV_SIZE; i++) inv.setItem(i, pane);
+        for (int i = 45; i < INV_SIZE; i++)
+            inv.setItem(i, pane);
 
         // Waypoints
         Optional<WaypointManager.Waypoint> active = storage.getActive(player);
         int start = page * PAGE_SIZE;
-        int end   = Math.min(start + PAGE_SIZE, wps.size());
+        int end = Math.min(start + PAGE_SIZE, wps.size());
 
         for (int i = start; i < end; i++) {
-            WaypointManager.Waypoint wp       = wps.get(i);
-            boolean                  isActive = active.map(a -> a.name().equals(wp.name())).orElse(false);
+            WaypointManager.Waypoint wp = wps.get(i);
+            boolean isActive = active.map(a -> a.name().equals(wp.name())).orElse(false);
             inv.setItem(i - start, buildWaypointItem(wp, i, isActive, player.getLocation()));
         }
 
         // Navigation buttons
-        if (page > 0)             inv.setItem(SLOT_PREV, navItem(Material.ARROW, "◀ Previous Page", NamedTextColor.RED));
-        if (page < totalPages - 1) inv.setItem(SLOT_NEXT, navItem(Material.ARROW, "▶ Next Page",     NamedTextColor.GREEN));
+        if (page > 0)
+            inv.setItem(SLOT_PREV, navItem(Material.ARROW, "◀ Previous Page", NamedTextColor.RED));
+        if (page < totalPages - 1)
+            inv.setItem(SLOT_NEXT, navItem(Material.ARROW, "▶ Next Page", NamedTextColor.GREEN));
         inv.setItem(SLOT_ADD, addItem());
 
         openGuis.put(uuid, inv);
@@ -175,15 +180,18 @@ public class WaypointGUI {
      */
     public Optional<WaypointManager.Waypoint> finishAddFromChat(UUID uuid, String name) {
         Location loc = pendingAdds.remove(uuid);
-        if (loc == null) return Optional.empty();
+        if (loc == null)
+            return Optional.empty();
 
-        if (name.equalsIgnoreCase("cancel")) return Optional.empty();
+        if (name.equalsIgnoreCase("cancel"))
+            return Optional.empty();
 
         WaypointManager.Waypoint wp = new WaypointManager.Waypoint(
                 name, loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ());
 
         Player player = Bukkit.getPlayer(uuid);
-        if (player == null) return Optional.empty();
+        if (player == null)
+            return Optional.empty();
 
         boolean added = storage.addWaypoint(player, name, loc);
         return added ? Optional.of(wp) : Optional.empty();
@@ -192,17 +200,18 @@ public class WaypointGUI {
     // ── Click handler (called from MinimapListener) ───────────────────────────
 
     /**
-     * Handle a click inside the GUI.  Should only be called when
+     * Handle a click inside the GUI. Should only be called when
      * {@link #isGuiInventory} returns true for the clicked inventory.
      *
      * @param event the raw Bukkit event (already cancelled by the listener)
      */
     public void handleClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!(event.getWhoClicked() instanceof Player player))
+            return;
 
-        UUID uuid      = player.getUniqueId();
-        int  slot      = event.getRawSlot();
-        int  page      = pages.getOrDefault(uuid, 0);
+        UUID uuid = player.getUniqueId();
+        int slot = event.getRawSlot();
+        int page = pages.getOrDefault(uuid, 0);
 
         // ── Navigation bar ────────────────────────────────────────────────────
         if (slot == SLOT_PREV) {
@@ -224,11 +233,13 @@ public class WaypointGUI {
         }
 
         // ── Waypoint slots (0–44) ─────────────────────────────────────────────
-        if (slot < 0 || slot >= PAGE_SIZE) return;
+        if (slot < 0 || slot >= PAGE_SIZE)
+            return;
 
-        List<WaypointManager.Waypoint> wps   = storage.getWaypoints(player);
-        int                             index = page * PAGE_SIZE + slot;
-        if (index >= wps.size()) return;
+        List<WaypointManager.Waypoint> wps = storage.getWaypoints(player);
+        int index = page * PAGE_SIZE + slot;
+        if (index >= wps.size())
+            return;
 
         WaypointManager.Waypoint wp = wps.get(index);
 
@@ -256,7 +267,7 @@ public class WaypointGUI {
 
     private ItemStack buildWaypointItem(WaypointManager.Waypoint wp, int index, boolean active, Location playerLoc) {
         ItemStack item = new ItemStack(PALETTE[index % PALETTE.length]);
-        ItemMeta  meta = item.getItemMeta();
+        ItemMeta meta = item.getItemMeta();
 
         NamedTextColor nameColor = active ? NamedTextColor.GOLD : NamedTextColor.WHITE;
         meta.displayName(Component.text(wp.name(), nameColor, TextDecoration.BOLD)
@@ -266,7 +277,7 @@ public class WaypointGUI {
         String distLine;
         if (playerLoc.getWorld() != null && playerLoc.getWorld().getName().equals(wp.world())) {
             double dist = Math.sqrt(Math.pow(wp.x() - playerLoc.getX(), 2) +
-                                    Math.pow(wp.z() - playerLoc.getZ(), 2));
+                    Math.pow(wp.z() - playerLoc.getZ(), 2));
             distLine = dist >= 1000
                     ? String.format("%.1f km away", dist / 1000)
                     : String.format("%.0f m away", dist);
@@ -298,7 +309,7 @@ public class WaypointGUI {
 
     private ItemStack navItem(Material mat, String label, NamedTextColor color) {
         ItemStack item = new ItemStack(mat);
-        ItemMeta  meta = item.getItemMeta();
+        ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text(label, color, TextDecoration.BOLD)
                 .decoration(TextDecoration.ITALIC, false));
         item.setItemMeta(meta);
@@ -307,7 +318,7 @@ public class WaypointGUI {
 
     private ItemStack addItem() {
         ItemStack item = new ItemStack(Material.NETHER_STAR);
-        ItemMeta  meta = item.getItemMeta();
+        ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.text("➕ Add Waypoint Here", NamedTextColor.GREEN, TextDecoration.BOLD)
                 .decoration(TextDecoration.ITALIC, false));
         List<Component> lore = new ArrayList<>();
@@ -320,7 +331,7 @@ public class WaypointGUI {
 
     private ItemStack filler() {
         ItemStack item = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
-        ItemMeta  meta = item.getItemMeta();
+        ItemMeta meta = item.getItemMeta();
         meta.displayName(Component.empty());
         item.setItemMeta(meta);
         return item;

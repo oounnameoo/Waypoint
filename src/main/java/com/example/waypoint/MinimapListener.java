@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
@@ -18,22 +18,22 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Central event listener for the MiniMap plugin.
  *
  * Responsibilities:
- *  • Forward GUI inventory clicks to {@link WaypointGUI#handleClick}.
- *  • Capture waypoint name from chat when player is in add-mode.
- *  • Clean up per-player state (GUI, HUD boss bar) on disconnect.
+ * • Forward GUI inventory clicks to {@link WaypointGUI#handleClick}.
+ * • Capture waypoint name from chat when player is in add-mode.
+ * • Clean up per-player state (GUI, HUD boss bar) on disconnect.
  */
 public class MinimapListener implements Listener {
 
-    private final JavaPlugin      plugin;
+    private final JavaPlugin plugin;
     private final WaypointManager storage;
-    private final WaypointGUI     gui;
-    private final HudTask         hudTask;
+    private final WaypointGUI gui;
+    private final HudTask hudTask;
 
     public MinimapListener(JavaPlugin plugin, WaypointManager storage,
-                           WaypointGUI gui, HudTask hudTask) {
-        this.plugin  = plugin;
+            WaypointGUI gui, HudTask hudTask) {
+        this.plugin = plugin;
         this.storage = storage;
-        this.gui     = gui;
+        this.gui = gui;
         this.hudTask = hudTask;
     }
 
@@ -41,8 +41,10 @@ public class MinimapListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!gui.isGuiInventory(player.getUniqueId(), event.getInventory())) return;
+        if (!(event.getWhoClicked() instanceof Player player))
+            return;
+        if (!gui.isGuiInventory(player.getUniqueId(), event.getInventory()))
+            return;
 
         event.setCancelled(true);
         gui.handleClick(event);
@@ -50,7 +52,8 @@ public class MinimapListener implements Listener {
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
-        if (!(event.getPlayer() instanceof Player player)) return;
+        if (!(event.getPlayer() instanceof Player player))
+            return;
         gui.onClose(player.getUniqueId());
     }
 
@@ -64,7 +67,8 @@ public class MinimapListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
-        if (!gui.isAwaitingName(player.getUniqueId())) return;
+        if (!gui.isAwaitingName(player.getUniqueId()))
+            return;
 
         event.setCancelled(true);
         String name = PlainTextComponentSerializer.plainText()
@@ -80,15 +84,14 @@ public class MinimapListener implements Listener {
             if (result.isPresent()) {
                 WaypointManager.Waypoint wp = result.get();
                 player.sendMessage(
-                    Component.text("Waypoint ", NamedTextColor.GREEN)
-                        .append(Component.text("\"" + wp.name() + "\"",
-                                NamedTextColor.GOLD, TextDecoration.BOLD))
-                        .append(Component.text(" saved at ", NamedTextColor.GREEN))
-                        .append(Component.text(
-                                String.format("%.0f, %.0f, %.0f", wp.x(), wp.y(), wp.z()),
-                                NamedTextColor.WHITE))
-                        .append(Component.text(".", NamedTextColor.GREEN))
-                );
+                        Component.text("Waypoint ", NamedTextColor.GREEN)
+                                .append(Component.text("\"" + wp.name() + "\"",
+                                        NamedTextColor.GOLD, TextDecoration.BOLD))
+                                .append(Component.text(" saved at ", NamedTextColor.GREEN))
+                                .append(Component.text(
+                                        String.format("%.0f, %.0f, %.0f", wp.x(), wp.y(), wp.z()),
+                                        NamedTextColor.WHITE))
+                                .append(Component.text(".", NamedTextColor.GREEN)));
                 gui.open(player, 0);
             } else {
                 player.sendMessage(Component.text(

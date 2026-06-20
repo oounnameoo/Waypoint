@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -19,20 +19,22 @@ import java.util.UUID;
 
 /**
  * Repeating task (every 10 ticks ≈ 500 ms) that:
- *  1. Checks if the player has arrived (horizontal distance < 5 m) → clears navigation.
- *  2. Spawns a vertical beacon column of END_ROD particles at the waypoint (≤150 m).
- *  3. Updates the boss-bar HUD with direction arrow + distance.
+ * 1. Checks if the player has arrived (horizontal distance < 5 m) → clears
+ * navigation.
+ * 2. Spawns a vertical beacon column of END_ROD particles at the waypoint (≤150
+ * m).
+ * 3. Updates the boss-bar HUD with direction arrow + distance.
  *
  * Compass math (Minecraft coords: North = −Z, East = +X):
- *   wpBearing     = atan2(dx, −dz)               → 0 = North, CW
- *   playerBearing = ((yaw + 180) % 360 + 360) % 360
- *   relAngle      = (wpBearing − playerBearing + 360) % 360
- *                   0 = ahead, 90 = right, 180 = behind, 270 = left
+ * wpBearing = atan2(dx, −dz) → 0 = North, CW
+ * playerBearing = ((yaw + 180) % 360 + 360) % 360
+ * relAngle = (wpBearing − playerBearing + 360) % 360
+ * 0 = ahead, 90 = right, 180 = behind, 270 = left
  */
 public class HudTask extends BukkitRunnable {
 
     private static final String[] COMPASS_DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-    private static final String[] ARROWS       = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
+    private static final String[] ARROWS = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
 
     /** Horizontal distance (metres) at which navigation is auto-completed. */
     private static final double ARRIVAL_DISTANCE = 5.0;
@@ -46,14 +48,14 @@ public class HudTask extends BukkitRunnable {
     /** Vertical gap between consecutive beacon particles (blocks). */
     private static final double BEACON_STEP = 3.0;
 
-    private final JavaPlugin      plugin;
+    private final JavaPlugin plugin;
     private final WaypointManager storage;
 
     /** Per-player boss bar instances — created once, title updated each tick. */
     private final Map<UUID, BossBar> bars = new HashMap<>();
 
     public HudTask(JavaPlugin plugin, WaypointManager storage) {
-        this.plugin  = plugin;
+        this.plugin = plugin;
         this.storage = storage;
     }
 
@@ -68,8 +70,8 @@ public class HudTask extends BukkitRunnable {
             }
 
             WaypointManager.Waypoint wp = optWp.get();
-            double  px        = player.getX();
-            double  pz        = player.getZ();
+            double px = player.getX();
+            double pz = player.getZ();
             boolean sameWorld = wp.world().equals(player.getWorld().getName());
 
             if (sameWorld) {
@@ -80,14 +82,12 @@ public class HudTask extends BukkitRunnable {
                     storage.clearActive(player);
                     hideBar(player);
                     player.showTitle(Title.title(
-                        Component.text("✔ Arrived!", NamedTextColor.GREEN, TextDecoration.BOLD),
-                        Component.text(wp.name(), NamedTextColor.GOLD),
-                        Title.Times.times(
-                            Duration.ofMillis(200),
-                            Duration.ofMillis(2500),
-                            Duration.ofMillis(500)
-                        )
-                    ));
+                            Component.text("✔ Arrived!", NamedTextColor.GREEN, TextDecoration.BOLD),
+                            Component.text(wp.name(), NamedTextColor.GOLD),
+                            Title.Times.times(
+                                    Duration.ofMillis(200),
+                                    Duration.ofMillis(2500),
+                                    Duration.ofMillis(500))));
                     player.playSound(player.getLocation(),
                             Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.2f);
                     continue;
@@ -103,25 +103,23 @@ public class HudTask extends BukkitRunnable {
                         ? String.format("%.1f km", dist / 1000)
                         : String.format("%.0f m", dist);
                 String compassDir = compassDirection(px, pz, wp.x(), wp.z());
-                String arrow      = relativeArrow(
+                String arrow = relativeArrow(
                         player.getLocation().getYaw(), px, pz, wp.x(), wp.z());
 
                 showOrUpdateBar(player,
-                    Component.text("🧭 ", NamedTextColor.GOLD)
-                        .append(Component.text(wp.name(), NamedTextColor.WHITE, TextDecoration.BOLD))
-                        .append(Component.text("   " + arrow + " " + compassDir, NamedTextColor.YELLOW))
-                        .append(Component.text("  |  ", NamedTextColor.DARK_GRAY))
-                        .append(Component.text(distStr, NamedTextColor.AQUA))
-                );
+                        Component.text("🧭 ", NamedTextColor.GOLD)
+                                .append(Component.text(wp.name(), NamedTextColor.WHITE, TextDecoration.BOLD))
+                                .append(Component.text("   " + arrow + " " + compassDir, NamedTextColor.YELLOW))
+                                .append(Component.text("  |  ", NamedTextColor.DARK_GRAY))
+                                .append(Component.text(distStr, NamedTextColor.AQUA)));
 
             } else {
                 // ── Boss-bar HUD (different world) ────────────────────────────
                 showOrUpdateBar(player,
-                    Component.text("🧭 ", NamedTextColor.GOLD)
-                        .append(Component.text(wp.name(), NamedTextColor.WHITE, TextDecoration.BOLD))
-                        .append(Component.text("  |  ", NamedTextColor.DARK_GRAY))
-                        .append(Component.text("Different world", NamedTextColor.GRAY))
-                );
+                        Component.text("🧭 ", NamedTextColor.GOLD)
+                                .append(Component.text(wp.name(), NamedTextColor.WHITE, TextDecoration.BOLD))
+                                .append(Component.text("  |  ", NamedTextColor.DARK_GRAY))
+                                .append(Component.text("Different world", NamedTextColor.GRAY)));
             }
         }
     }
@@ -162,8 +160,8 @@ public class HudTask extends BukkitRunnable {
     // ── Boss bar helpers ──────────────────────────────────────────────────────
 
     private void showOrUpdateBar(Player player, Component title) {
-        UUID    uuid = player.getUniqueId();
-        BossBar bar  = bars.get(uuid);
+        UUID uuid = player.getUniqueId();
+        BossBar bar = bars.get(uuid);
         if (bar == null) {
             bar = BossBar.bossBar(title, 0.0f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
             bars.put(uuid, bar);
@@ -175,20 +173,23 @@ public class HudTask extends BukkitRunnable {
 
     private void hideBar(Player player) {
         BossBar bar = bars.get(player.getUniqueId());
-        if (bar != null) player.hideBossBar(bar);
+        if (bar != null)
+            player.hideBossBar(bar);
     }
 
     // ── Compass math ──────────────────────────────────────────────────────────
 
     private static String compassDirection(double px, double pz, double wx, double wz) {
         double angle = Math.toDegrees(Math.atan2(wx - px, -(wz - pz)));
-        if (angle < 0) angle += 360;
+        if (angle < 0)
+            angle += 360;
         return COMPASS_DIRS[(int) ((angle + 22.5) / 45) % 8];
     }
 
     private static String relativeArrow(float yaw, double px, double pz, double wx, double wz) {
         double wpBearing = Math.toDegrees(Math.atan2(wx - px, -(wz - pz)));
-        if (wpBearing < 0) wpBearing += 360;
+        if (wpBearing < 0)
+            wpBearing += 360;
         double playerBearing = ((yaw + 180) % 360 + 360) % 360;
         double rel = (wpBearing - playerBearing + 360) % 360;
         return ARROWS[(int) ((rel + 22.5) / 45) % 8];

@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import org.bukkit.Location;
 import org.bukkit.World;

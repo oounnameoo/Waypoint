@@ -1,4 +1,4 @@
-package com.example.minimap;
+package com.example.waypoint;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -13,6 +13,7 @@ import java.util.List;
  * MiniMap — waypoint manager plugin.
  *
  * <h3>Commands ({@code /minimap} or {@code /mm})</h3>
+ * 
  * <pre>
  *   /minimap                        — open the waypoint GUI
  *   /minimap add [name]             — add waypoint at current location
@@ -24,19 +25,20 @@ import java.util.List;
 public class MiniMapPlugin extends JavaPlugin implements CommandExecutor {
 
     private WaypointManager waypointManager;
-    private WaypointGUI     waypointGUI;
-    private HudTask         hudTask;
+    private WaypointGUI waypointGUI;
+    private HudTask hudTask;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     @Override
     public void onEnable() {
         waypointManager = new WaypointManager(this);
-        waypointGUI     = new WaypointGUI(waypointManager, this);
-        hudTask         = new HudTask(this, waypointManager);
+        waypointGUI = new WaypointGUI(waypointManager, this);
+        hudTask = new HudTask(this, waypointManager);
 
         var command = getCommand("minimap");
-        if (command != null) command.setExecutor(this);
+        if (command != null)
+            command.setExecutor(this);
 
         getServer().getPluginManager().registerEvents(
                 new MinimapListener(this, waypointManager, waypointGUI, hudTask), this);
@@ -51,7 +53,8 @@ public class MiniMapPlugin extends JavaPlugin implements CommandExecutor {
 
     @Override
     public void onDisable() {
-        if (hudTask != null) hudTask.cancel();
+        if (hudTask != null)
+            hudTask.cancel();
         getLogger().info("MiniMap disabled.");
     }
 
@@ -79,7 +82,7 @@ public class MiniMapPlugin extends JavaPlugin implements CommandExecutor {
                     player.sendMessage("§eClick §f➕ Add Here §ein the GUI, or: §f/minimap add <name>");
                     yield true;
                 }
-                String name  = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+                String name = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
                 boolean added = waypointManager.addWaypoint(player, name, player.getLocation());
                 player.sendMessage(added
                         ? "§aWaypoint §f\"" + name + "\" §aadded."
